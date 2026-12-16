@@ -13,7 +13,7 @@
   <header class="topbar">
     <span style="font-size:1.5rem">🐝</span>
     <h1>Bee Prep</h1>
-    <span class="sub">2026–2027 School Bee list</span>
+    <span class="sub" id="who">2026–2027 School Bee list</span>
   </header>
 
   <main id="app" aria-live="polite"></main>
@@ -26,8 +26,13 @@
     <button data-tab="settings"><span class="ico">⚙️</span>Settings</button>
   </nav>
 
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="firebase-config.js"></script>
   <script src="words.js"></script>
   <script src="logic.js"></script>
+  <script src="sync.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

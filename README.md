@@ -10,7 +10,7 @@ A tiny website (no build step, no server) that helps practice the **2026–2027 
 - "Say it aloud" mode for oral practice with a grown-up
 - Practice-day calendar with ✓ marks, weekly strip and streaks
 - Word list browser, tricky-word tracking, tips page, export/import backup
-- Progress is stored in the browser (localStorage) — nothing is uploaded anywhere
+- Progress is stored in the browser (localStorage). Optional: log in (username + PIN) to sync progress across devices via Firebase
 
 ## Put it on GitHub Pages
 1. Create a new repository on GitHub (e.g. `bee-prep`), public or private.
@@ -18,7 +18,13 @@ A tiny website (no build step, no server) that helps practice the **2026–2027 
 3. In the repo: **Settings → Pages → Build and deployment → Source: Deploy from a branch → Branch: `main` / `(root)` → Save**.
 4. After a minute the site is live at `https://<your-username>.github.io/<repo-name>/`.
 
-Progress lives in each browser, so use the same device/browser each time (or use Settings → Export/Import backup).
+Without logging in, progress lives in each browser. With a login (Settings → Log in / Create account) it syncs across devices.
+
+## Cloud sync (Firebase)
+- `firebase-config.js` holds the project's public web config (not secrets).
+- Firebase Authentication (Email/Password) powers the login; the username becomes a placeholder email `<username>@beeprep.example.com`.
+- Progress is stored in Firestore at `users/{uid}` and merged (never overwritten) when devices sync.
+- Firestore rules: only the signed-in user can read/write their own `users/{uid}` document.
 
 ## Editing the word list
 All words are in `words.js`, one row per line. Alternate accepted spellings use `|` (e.g. `fertilizer|fertiliser`);

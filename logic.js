@@ -117,7 +117,26 @@
     return best;
   }
 
-  const api = { norm, normChar, isCorrect, shuffle, pickWords, dayKey, parseKey, computeStreaks, lcsMarks, closestAlt };
+  // Merge two progress objects without losing anything (a = local, b = cloud).
+  function mergeData(a, b) {
+    const out = { ...a };
+    out.days = { ...(b.days || {}) };
+    for (const [k, v] of Object.entries(a.days || {})) {
+      const o = out.days[k];
+      if (!o || (v.sessions || 0) > (o.sessions || 0)) out.days[k] = v;
+    }
+    const seen = new Map();
+    for (const s of [...(b.sessions || []), ...(a.sessions || [])]) seen.set(s.t + "|" + s.level, s);
+    out.sessions = [...seen.values()].sort((x, y) => x.t - y.t).slice(-300);
+    out.words = { ...(b.words || {}) };
+    for (const [k, v] of Object.entries(a.words || {})) {
+      const o = out.words[k];
+      if (!o || (v.last || 0) > (o.last || 0)) out.words[k] = v;
+    }
+    return out;
+  }
+
+  const api = { mergeData, norm, normChar, isCorrect, shuffle, pickWords, dayKey, parseKey, computeStreaks, lcsMarks, closestAlt };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.BeeLogic = api;
 })(typeof window !== "undefined" ? window : globalThis);

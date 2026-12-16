@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const { norm, normChar, isCorrect, pickWords, dayKey, parseKey, computeStreaks, lcsMarks, closestAlt, shuffle } = window.BeeLogic;
+  const { mergeData, norm, normChar, isCorrect, pickWords, dayKey, parseKey, computeStreaks, lcsMarks, closestAlt, shuffle } = window.BeeLogic;
 
   const SESSION_SIZE = 20;
   const LEVELS = ["1B", "2B", "3B"];
@@ -20,9 +20,10 @@
       return { ...base, ...d, settings: { ...base.settings, ...(d.settings || {}) } };
     } catch (e) { return defaults(); }
   }
-  const state = { data: load(), tab: "practice", level: "1B", mode: "type", wLevel: "1B", wFilter: "all", wQuery: "", cal: null };
+  const state = { data: load(), authMode: "in", tab: "practice", level: "1B", mode: "type", wLevel: "1B", wFilter: "all", wQuery: "", cal: null };
   let S = null; // the active practice session, if any
-  function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state.data)); } catch (e) { /* private mode */ } }
+  function saveLocal() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state.data)); } catch (e) { /* private mode */ } }
+  function save() { saveLocal(); if (window.BeeSync) BeeSync.schedule(); }
 
   // ------------------------------------------------------------------ helpers
   const app = document.getElementById("app");
@@ -446,7 +447,8 @@
         <button class="primary" style="width:100%;margin-top:6px" data-act="start">Start ${SESSION_SIZE} words · ${state.level}</button>
         ${miss ? `<button class="secondary" style="width:100%;margin-top:10px" data-act="startMissed">Practice my missed ${state.level} words (${miss})</button>` : ""}
       </section>
-      <p class="small muted" style="text-align:center">Tip: turn your volume up. Tap 🔊 any time to hear a word again.</p>`;
+      <p class="small muted" style="text-align:center">Tip: turn your volume up. Tap 🔊 any time to hear a word again.</p>
+      ${window.BeeSync && BeeSync.available && !BeeSync.user ? `<p class="small" style="text-align:center"><button class="link" data-act="goSettings">☁️ Log in to keep progress on every device</button></p>` : ""}`;
     app.innerHTML = h;
   }
 
@@ -558,6 +560,7 @@
     const s = state.data.settings;
     const vopts = voices.map(v => `<option value="${esc(v.name)}" ${v.name === s.voice ? "selected" : ""}>${esc(v.name)} (${esc(v.lang)})</option>`).join("");
     app.innerHTML = `<h2>Settings ⚙️</h2>
+      <section class="card" id="acct">${accountHTML()}</section>
       <section class="card">
         <div class="field"><label for="voiceSel">Voice</label>
           <select id="voiceSel" data-set="voice"><option value="">Automatic (best US English voice)</option>${vopts}</select>
@@ -585,6 +588,50 @@
         </div>
         <input type="file" id="importFile" accept="application/json,.json" hidden>
       </section>`;
+  }
+
+  // ------------------------------------------------------------------ account / sync
+  function syncText() {
+    const B = window.BeeSync;
+    if (B.status === "syncing") return "⏳ Syncing…";
+    if (B.status === "error") return "⚠️ " + esc(B.error);
+    if (B.lastSync) return "☁️ Synced at " + B.lastSync.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    return "☁️ Signed in";
+  }
+  function accountHTML() {
+    const B = window.BeeSync;
+    if (!B || !B.available) return `<b>☁️ Sync across devices</b><p class="small muted" style="margin-bottom:0">Not available right now (you may be offline). Progress is still saved on this device.</p>`;
+    if (B.user) {
+      return `<b>☁️ Signed in as ${esc(B.username())}</b>
+        <p class="small muted">${syncText()}</p>
+        <div class="row"><button class="secondary" data-act="syncNow">Sync now</button><button class="secondary" data-act="logout">Log out</button></div>`;
+    }
+    const up = state.authMode === "up";
+    return `<b>☁️ Log in to sync across devices</b>
+      <p class="small muted">Use the same username and PIN on every device. Progress already on this device is kept and merged in.</p>
+      <div class="seg" style="margin:8px 0">
+        <button class="${up ? "" : "on"}" data-act="authMode" data-m="in">Log in</button>
+        <button class="${up ? "on" : ""}" data-act="authMode" data-m="up">Create account</button>
+      </div>
+      <form data-form="auth" autocomplete="on">
+        <div class="field"><label for="authUser">Username</label>
+          <input class="search" id="authUser" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="e.g. sam_the_speller"></div>
+        <div class="field"><label for="authPin">PIN (6+ characters)</label>
+          <input class="search" id="authPin" name="password" type="password" inputmode="numeric" autocomplete="${up ? "new-password" : "current-password"}" placeholder="••••••"></div>
+        <button class="primary" type="submit" style="width:100%">${up ? "Create account" : "Log in"}</button>
+        <p id="authmsg" class="small" style="color:var(--bad);margin-bottom:0"></p>
+      </form>
+      <p class="small muted" style="margin-bottom:0">No email or real name needed. Only practice progress is stored.</p>`;
+  }
+  function refreshAccount() {
+    const B = window.BeeSync;
+    const who = $("#who");
+    if (who) who.textContent = B && B.user ? "☁️ " + B.username() : "2026–2027 School Bee list";
+    const el = $("#acct");
+    if (el && !S) {
+      // don't wipe a form the person is typing in
+      if (!(document.activeElement && el.contains(document.activeElement) && !(B && B.user))) el.innerHTML = accountHTML();
+    }
   }
 
   function renderTips() {
@@ -694,10 +741,18 @@
     },
     importData: () => $("#importFile").click(),
     resetData: () => {
-      if (confirm("Erase all practice days, scores and word history on this device? This can't be undone.")) {
-        state.data = defaults(); save(); state.cal = null; render();
+      const cloud = window.BeeSync && BeeSync.user;
+      if (confirm(cloud ? "Erase all practice days, scores and word history on this device AND in the cloud account? This can't be undone." : "Erase all practice days, scores and word history on this device? This can't be undone.")) {
+        const keep = state.data.settings;
+        state.data = { ...defaults(), settings: keep }; saveLocal();
+        if (cloud) BeeSync.overwrite(state.data);
+        state.cal = null; render();
       }
-    }
+    },
+    authMode: b => { state.authMode = b.dataset.m; refreshAccount(); },
+    syncNow: () => BeeSync.syncNow(),
+    logout: () => { if (confirm("Log out on this device? Progress stays saved in your account.")) BeeSync.signOut(); },
+    goSettings: () => { state.tab = "settings"; render(); }
   };
 
   app.addEventListener("click", e => {
@@ -711,6 +766,15 @@
     const f = e.target.closest("[data-form]");
     if (!f) return;
     e.preventDefault();
+    if (f.dataset.form === "auth") {
+      const msg = $("#authmsg");
+      msg.style.color = "var(--ink-soft)"; msg.textContent = "Working…";
+      const u = $("#authUser").value, p = $("#authPin").value;
+      (state.authMode === "up" ? BeeSync.signUp(u, p) : BeeSync.signIn(u, p)).catch(err => {
+        msg.style.color = "var(--bad)"; msg.textContent = err.message;
+      });
+      return;
+    }
     if (!S) return;
     const entry = S.words[S.i];
     if (f.dataset.form === "answer") {
@@ -776,6 +840,21 @@
     state.tab = b.dataset.tab;
     render();
   });
+
+  if (window.BeeSync) {
+    BeeSync.init({
+      getData: () => state.data,
+      merge: mergeData,
+      setData: merged => {
+        const before = JSON.stringify([state.data.days, state.data.words, state.data.sessions.length]);
+        state.data = { ...state.data, ...merged, settings: state.data.settings };
+        saveLocal();
+        if (!S && before !== JSON.stringify([state.data.days, state.data.words, state.data.sessions.length]) && state.tab !== "settings") render();
+      },
+      onAuth: () => { refreshAccount(); if (!S && state.tab === "practice") render(); },
+      onStatus: refreshAccount
+    });
+  }
 
   render();
 })();
