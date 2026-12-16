@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#231f1a">
+  <title>Bee Prep – Spelling Bee Practice</title>
+  <meta name="claude:search" content="Spelling bee practice site. A word is spoken aloud and the speller types it, 20 words per session, with a practice-day calendar, streaks and a word list. Bee-yellow and black, kid-friendly. Similar to a spelling quiz or flashcard trainer.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐝</text></svg>">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <span style="font-size:1.5rem">🐝</span>
+    <h1>Bee Prep</h1>
+    <span class="sub">2026–2027 School Bee list</span>
+  </header>
+
+  <main id="app" aria-live="polite"></main>
+
+  <nav class="tabs" id="tabs" aria-label="Main">
+    <button data-tab="practice"><span class="ico">🎧</span>Practice</button>
+    <button data-tab="progress"><span class="ico">📅</span>Progress</button>
+    <button data-tab="words"><span class="ico">📚</span>Words</button>
+    <button data-tab="tips"><span class="ico">💡</span>Tips</button>
+    <button data-tab="settings"><span class="ico">⚙️</span>Settings</button>
+  </nav>
+
+  <script src="words.js"></script>
+  <script src="logic.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
