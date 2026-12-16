@@ -35,12 +35,15 @@
     try {
       const ref = db.collection("users").doc(API.user.uid);
       const snap = await ref.get();
+      // Local progress that belongs to a different account must never leak into this one.
+      const owner = hooks.getOwner();
+      if (owner && owner !== API.user.uid) hooks.wipeLocal();
       let merged = hooks.getData();
       if (snap.exists) {
         const cloud = JSON.parse(snap.data().data);
         merged = hooks.merge(merged, cloud);
       }
-      hooks.setData(merged);
+      hooks.setData(merged, API.user.uid);
       await ref.set({ data: JSON.stringify(strip(merged)), updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
       API.lastSync = new Date();
       setStatus("ok");
@@ -77,7 +80,14 @@
     const u = checkCreds(username, pin);
     try { await auth.signInWithEmailAndPassword(toEmail(u), pin); } catch (e) { throw new Error(friendly(e)); }
   };
-  API.signOut = async function () { await auth.signOut(); };
+  API.signOut = async function () {
+    // Save anything pending first, then clear this device so the next person starts fresh.
+    clearTimeout(timer);
+    await API.syncNow();
+    if (API.status === "error") throw new Error("Couldn't save progress to the cloud (" + API.error + "). Stay logged in until you're back online.");
+    await auth.signOut();
+    hooks.wipeLocal();
+  };
   API.username = () => nameOf(API.user);
 
   API.init = function (h) {

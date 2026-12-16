@@ -9,7 +9,7 @@
 
   // ------------------------------------------------------------------ storage
   const defaults = () => ({
-    v: 1, days: {}, sessions: [], words: {},
+    v: 1, owner: null, days: {}, sessions: [], words: {},
     settings: { voice: "", rate: 0.85, sound: true, retype: true, pick: "cover" }
   });
   function load() {
@@ -762,7 +762,10 @@
     },
     authMode: b => { state.authMode = b.dataset.m; refreshAccount(); },
     syncNow: () => BeeSync.syncNow(),
-    logout: () => { if (confirm("Log out on this device? Progress stays saved in your account.")) BeeSync.signOut(); },
+    logout: () => {
+      if (confirm("Log out on this device? Progress stays saved in your account, and this device will be cleared."))
+        BeeSync.signOut().catch(err => alert(err.message));
+    },
     goSettings: () => { state.tab = "settings"; render(); },
     openAcct: () => openAcct(),
     closeAcct: () => closeAcct()
@@ -858,9 +861,15 @@
     BeeSync.init({
       getData: () => state.data,
       merge: mergeData,
-      setData: merged => {
+      getOwner: () => state.data.owner || null,
+      wipeLocal: () => {
+        state.data = { ...defaults(), settings: state.data.settings };
+        saveLocal(); state.cal = null;
+        if (!S) render();
+      },
+      setData: (merged, owner) => {
         const before = JSON.stringify([state.data.days, state.data.words, state.data.sessions.length]);
-        state.data = { ...state.data, ...merged, settings: state.data.settings };
+        state.data = { ...state.data, ...merged, owner: owner || state.data.owner || null, settings: state.data.settings };
         saveLocal();
         if (!S && before !== JSON.stringify([state.data.days, state.data.words, state.data.sessions.length]) && state.tab !== "settings") render();
       },
