@@ -15,6 +15,7 @@
     if (c === "auth/email-already-in-use") return "That username is already taken. Try another, or log in.";
     if (["auth/invalid-credential", "auth/wrong-password", "auth/user-not-found", "auth/invalid-login-credentials"].includes(c)) return "Wrong username or PIN.";
     if (c === "auth/weak-password") return "The PIN needs at least 6 characters.";
+    if (c === "auth/configuration-not-found") return "Firebase Authentication isn't set up yet: open Build → Authentication → Get started, then enable Email/Password.";
     if (c === "auth/operation-not-allowed") return "Logins aren't switched on yet in Firebase (Authentication → Sign-in method → Email/Password).";
     if (c === "auth/too-many-requests") return "Too many tries. Wait a few minutes and try again.";
     if (c === "auth/network-request-failed" || c === "unavailable") return "No internet connection right now.";
