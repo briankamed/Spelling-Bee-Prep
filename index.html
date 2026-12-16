@@ -13,10 +13,17 @@
   <header class="topbar">
     <span style="font-size:1.5rem">🐝</span>
     <h1>Bee Prep</h1>
-    <span class="sub" id="who">2026–2027 School Bee list</span>
+    <button class="acct-btn" id="who" data-act="openAcct" hidden>☁️ Log in</button>
   </header>
 
   <main id="app" aria-live="polite"></main>
+
+  <div class="modal" id="acctModal" hidden>
+    <div class="modal-card" role="dialog" aria-label="Account">
+      <button class="ghost close" data-act="closeAcct" aria-label="Close">✕</button>
+      <div id="acct"></div>
+    </div>
+  </div>
 
   <nav class="tabs" id="tabs" aria-label="Main">
     <button data-tab="practice"><span class="ico">🎧</span>Practice</button>

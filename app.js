@@ -448,7 +448,7 @@
         ${miss ? `<button class="secondary" style="width:100%;margin-top:10px" data-act="startMissed">Practice my missed ${state.level} words (${miss})</button>` : ""}
       </section>
       <p class="small muted" style="text-align:center">Tip: turn your volume up. Tap 🔊 any time to hear a word again.</p>
-      ${window.BeeSync && BeeSync.available && !BeeSync.user ? `<p class="small" style="text-align:center"><button class="link" data-act="goSettings">☁️ Log in to keep progress on every device</button></p>` : ""}`;
+      ${window.BeeSync && BeeSync.available && !BeeSync.user ? `<p class="small" style="text-align:center"><button class="link" data-act="openAcct">☁️ Log in to keep progress on every device</button></p>` : ""}`;
     app.innerHTML = h;
   }
 
@@ -560,7 +560,7 @@
     const s = state.data.settings;
     const vopts = voices.map(v => `<option value="${esc(v.name)}" ${v.name === s.voice ? "selected" : ""}>${esc(v.name)} (${esc(v.lang)})</option>`).join("");
     app.innerHTML = `<h2>Settings ⚙️</h2>
-      <section class="card" id="acct">${accountHTML()}</section>
+      <p class="small muted">Account and cross-device sync: use the <b>☁️ button</b> at the top right.</p>
       <section class="card">
         <div class="field"><label for="voiceSel">Voice</label>
           <select id="voiceSel" data-set="voice"><option value="">Automatic (best US English voice)</option>${vopts}</select>
@@ -626,13 +626,24 @@
   function refreshAccount() {
     const B = window.BeeSync;
     const who = $("#who");
-    if (who) who.textContent = B && B.user ? "☁️ " + B.username() : "2026–2027 School Bee list";
-    const el = $("#acct");
-    if (el && !S) {
+    if (who) {
+      who.hidden = !(B && B.available);
+      who.textContent = B && B.user ? "☁️ " + B.username() + (B.status === "error" ? " ⚠️" : "") : "☁️ Log in";
+    }
+    const el = $("#acct"), modal = $("#acctModal");
+    if (el && modal && !modal.hidden) {
       // don't wipe a form the person is typing in
       if (!(document.activeElement && el.contains(document.activeElement) && !(B && B.user))) el.innerHTML = accountHTML();
     }
   }
+  function openAcct() {
+    $("#acct").innerHTML = accountHTML();
+    $("#acctModal").hidden = false;
+    const f = $("#authUser"); if (f) f.focus();
+  }
+  function closeAcct() { $("#acctModal").hidden = true; }
+  $("#acctModal").addEventListener("click", e => { if (e.target.id === "acctModal") closeAcct(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") closeAcct(); });
 
   function renderTips() {
     app.innerHTML = `<div class="tips">
@@ -752,17 +763,19 @@
     authMode: b => { state.authMode = b.dataset.m; refreshAccount(); },
     syncNow: () => BeeSync.syncNow(),
     logout: () => { if (confirm("Log out on this device? Progress stays saved in your account.")) BeeSync.signOut(); },
-    goSettings: () => { state.tab = "settings"; render(); }
+    goSettings: () => { state.tab = "settings"; render(); },
+    openAcct: () => openAcct(),
+    closeAcct: () => closeAcct()
   };
 
-  app.addEventListener("click", e => {
+  document.addEventListener("click", e => {
     const b = e.target.closest("[data-act]");
     if (!b || b.disabled) return;
     const fn = actions[b.dataset.act];
     if (fn) fn(b, e);
   });
 
-  app.addEventListener("submit", e => {
+  document.addEventListener("submit", e => {
     const f = e.target.closest("[data-form]");
     if (!f) return;
     e.preventDefault();
@@ -851,10 +864,11 @@
         saveLocal();
         if (!S && before !== JSON.stringify([state.data.days, state.data.words, state.data.sessions.length]) && state.tab !== "settings") render();
       },
-      onAuth: () => { refreshAccount(); if (!S && state.tab === "practice") render(); },
+      onAuth: () => { const was = !$("#acctModal").hidden; if (BeeSync.user && was) closeAcct(); refreshAccount(); if (!S && state.tab === "practice") render(); },
       onStatus: refreshAccount
     });
   }
 
+  refreshAccount();
   render();
 })();

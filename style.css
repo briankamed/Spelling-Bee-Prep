@@ -36,7 +36,19 @@ body {
   z-index: 5;
 }
 .topbar h1 { font-size: 1.15rem; margin: 0; letter-spacing: 0.3px; }
-.topbar .sub { color: #d9cfb8; font-size: 0.8rem; margin-left: auto; }
+.acct-btn {
+  margin-left: auto; background: var(--honey); color: var(--ink); border: 0;
+  border-radius: 999px; padding: 7px 14px; font-weight: 800; font-size: 0.85rem; max-width: 55vw;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.modal {
+  position: fixed; inset: 0; background: rgba(35, 31, 26, 0.55); z-index: 40;
+  display: flex; align-items: flex-start; justify-content: center; padding: 70px 14px 14px; overflow-y: auto;
+}
+.modal[hidden] { display: none; }
+.modal-card { background: #fff; border-radius: var(--radius); width: 100%; max-width: 420px; padding: 16px; position: relative; box-shadow: var(--shadow); }
+.modal-card .close { position: absolute; top: 6px; right: 6px; font-size: 1.1rem; }
+.modal-card #acct { padding-top: 2px; }
 
 main {
   max-width: 720px;
